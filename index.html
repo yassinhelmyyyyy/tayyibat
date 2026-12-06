@@ -8,10 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tayyibat">
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lalezar&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <title>Tayyibat Check</title>
 <style>
-/* Prescription pad that gets a big 👍 / 👎 stamp. Paper white, navy ink, green/red verdicts. */
+/* Food photo with a 3-reel slot machine that lands on حبيب دين أمي or قذرة أكلة قذرة. */
 :root{color-scheme:light dark;--bg:light-dark(#f3efe6,#14171c);--paper:light-dark(#fffdf8,#1d2128);--ink:light-dark(#1b2233,#e8e6df);--mute:light-dark(#6b6f7a,#9aa0ab);--line:light-dark(#e2dccd,#2e333c);--good:#0f7a45;--bad:#c8232c;--acc:light-dark(#1b2233,#f0c94a);--accInk:light-dark(#fffdf8,#1b2233)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -26,12 +27,26 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .empty{text-align:center;color:var(--mute);padding:20px}
 .empty svg{width:84px;height:84px;display:block;margin:0 auto 6px}
-.stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(2.4);opacity:0;font-size:clamp(80px,26vw,130px);line-height:1;width:1.5em;height:1.5em;display:grid;place-items:center;border-radius:50%;border:8px solid currentColor;background:rgba(255,255,255,.9);pointer-events:none}
-.stamp.on{animation:thud .42s cubic-bezier(.2,1.6,.4,1) forwards}
-@keyframes thud{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-.stamp.good{color:var(--good)}.stamp.bad{color:var(--bad)}
-.busy{position:absolute;inset:0;background:rgba(10,12,18,.55);color:#fff;display:none;place-items:center;font-weight:800;font-size:20px;text-align:center;padding:20px}
-.busy.on{display:grid}
+/* slot machine */
+.slots{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,420px);padding:10px;border-radius:20px;background:linear-gradient(#2b1d0e,#120c05);border:4px solid #e8c547;box-shadow:0 0 0 3px #7a5a10,0 14px 30px rgba(0,0,0,.55),inset 0 0 18px rgba(0,0,0,.8);display:none}
+.slots.on{display:block}
+.reels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.reel{height:var(--h);overflow:hidden;border-radius:10px;background:linear-gradient(#d9d4c7,#fffdf6 30%,#fffdf6 70%,#d9d4c7);position:relative;box-shadow:inset 0 6px 10px rgba(0,0,0,.35),inset 0 -6px 10px rgba(0,0,0,.35)}
+.slots{--h:76px}
+.strip{will-change:transform}
+.strip div{height:var(--h);display:grid;place-items:center;padding:0 2px;overflow:hidden;font:400 clamp(20px,6.4vw,38px)/1 Lalezar,"Noto Kufi Arabic",system-ui,sans-serif;color:#1b2233;white-space:nowrap}
+.strip.spin{animation:roll .35s linear infinite}
+@keyframes roll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+.slots.good .reel{box-shadow:inset 0 6px 10px rgba(0,0,0,.35),0 0 0 3px var(--good),0 0 18px var(--good)}
+.slots.bad .reel{box-shadow:inset 0 6px 10px rgba(0,0,0,.35),0 0 0 3px var(--bad),0 0 18px var(--bad)}
+.slots.meat .reel{box-shadow:inset 0 6px 10px rgba(0,0,0,.35),0 0 0 3px #e0861a,0 0 18px #e0861a}.slots.meat .strip div:last-child{color:#c46a00}
+.slots.good .strip div:last-child{color:var(--good)}.slots.bad .strip div:last-child{color:var(--bad)}
+.slots .lamp{display:flex;justify-content:space-between;margin:0 4px 8px}
+.slots .lamp i{width:10px;height:10px;border-radius:50%;background:#e8c547;box-shadow:0 0 8px #e8c547;animation:blink 1s infinite alternate}
+.slots .lamp i:nth-child(even){animation-delay:.5s}
+@keyframes blink{to{opacity:.25}}
+.busy{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(10,12,18,.75);color:#fff;display:none;font-weight:700;font-size:15px;text-align:center;padding:6px 14px;border-radius:999px;max-width:92%}
+.busy.on{display:block}
 .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.row>*{flex:1 1 140px}
 label.btn{display:inline-flex;align-items:center;justify-content:center;position:relative}
 label.btn input{position:absolute;opacity:0;width:1px;height:1px}
@@ -58,7 +73,7 @@ h2{margin:0;font-size:26px;line-height:1.15}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Tayyibat Check</h1><p>Snap any food: 👍 or 👎 by Tayyibat rules, plus nutrition facts</p></header>
+<header><h1>Tayyibat Check</h1><p>Snap any food to spin the Tayyibat slot machine, plus nutrition facts</p></header>
 
 <section class="pad">
   <div class="stage">
@@ -67,7 +82,7 @@ h2{margin:0;font-size:26px;line-height:1.15}
       Add a photo of your food
     </div>
     <img id="photo" alt="Your food photo" hidden>
-    <div class="stamp" id="stamp"></div>
+    <div class="slots" id="slots"><div class="lamp"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="reels" dir="rtl"><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div></div></div>
     <div class="busy" id="busy"><span id="busyTxt">Checking…</span></div>
   </div>
   <div class="row">
@@ -89,7 +104,7 @@ h2{margin:0;font-size:26px;line-height:1.15}
   <p class="why" id="rWhy"></p>
   <div class="kcal"><b id="rKcal"></b><span>calories (approx.)</span></div>
   <div class="mac" id="rMac"></div>
-  <p class="small">Nutrition numbers are estimates. 👍/👎 only says whether it fits Tayyibat rules, not whether it is healthy. The food guess runs on your phone and can be wrong.</p>
+  <p class="small">Nutrition numbers are estimates. The verdict only says whether it fits Tayyibat rules, not whether it is healthy. The food guess runs on your phone and can be wrong.</p>
 </section>
 
 <section class="pad" id="ai">
@@ -108,7 +123,7 @@ window.addEventListener('error',e=>{const el=document.getElementById('err'); if(
 window.addEventListener('unhandledrejection',e=>{const el=document.getElementById('err'); if(el&&!el.textContent) el.textContent='Error: '+(e.reason&&e.reason.message||e.reason);});
 {
 const $=id=>document.getElementById(id);
-let session=null, loading=null, last=null;
+let session=null, loading=null, last=null, lastSpecial='';
 
 /* ---------- model ---------- */
 let progress='';
@@ -161,13 +176,13 @@ async function classify(img){
 
 /* ---------- sound (unlocked on first tap, then auto-plays) ---------- */
 const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-let ctx=null; const bufs={}; const els={g:new Audio('good.mp3'),b:new Audio('bad.mp3')};
+let ctx=null; const bufs={}; const els={g:new Audio('good.mp3'),b:new Audio('bad.mp3'),meat:new Audio('meat.mp3')}; const tried={};
 for(const a of Object.values(els)) a.preload='auto';
 const keep=new Audio(SILENT); keep.loop=true;
 try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(_){}
 async function loadBufs(){ if(!ctx) return;
-  for(const [k,f] of [['g','good.mp3'],['b','bad.mp3']]){ if(bufs[k]) continue;
-    try{ const ab=await (await fetch(f)).arrayBuffer(); bufs[k]=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej)); }catch(_){} } }
+  for(const [k,f] of [['g','good.mp3'],['b','bad.mp3'],['meat','meat.mp3']]){ if(bufs[k]||tried[k]) continue; tried[k]=1;
+    try{ const r=await fetch(f); if(!r.ok) continue; const ab=await r.arrayBuffer(); bufs[k]=await new Promise((res,rej)=>{ const p=ctx.decodeAudioData(ab,res,rej); if(p&&p.catch) p.catch(()=>{}); }); }catch(_){} } }
 let unlocked=false;
 function unlock(){
   try{
@@ -181,7 +196,9 @@ function unlock(){
 }
 for(const ev of ['pointerdown','touchend','click']) document.addEventListener(ev,unlock,{capture:true});
 let cur=null;
-async function play(v){
+async function play(v,special){
+  if(special&&!bufs[special]&&ctx&&!tried[special]) await loadBufs();
+  if(special&&(bufs[special]||(!ctx&&els[special].readyState>0))) v=special;
   try{ if(cur){cur.stop();cur=null;} }catch(_){}
   for(const a of Object.values(els)) a.pause();
   if(ctx){ if(ctx.state!=='running'){ try{await ctx.resume();}catch(_){} }
@@ -189,7 +206,7 @@ async function play(v){
     if(ctx.state==='running'&&bufs[v]){ const s=ctx.createBufferSource(); s.buffer=bufs[v]; s.connect(ctx.destination); s.start(0); cur=s; return; } }
   const a=els[v]; try{a.currentTime=0;}catch(_){} a.play().catch(()=>{});
 }
-$('replay').addEventListener('click',()=>{ if(last) play(last); });
+$('replay').addEventListener('click',()=>{ if(!last) return; spin(); setTimeout(()=>land(lastSpecial==='meat'?'meat':last,()=>play(last,lastSpecial)),500); });
 
 
 /* ---------- Google Gemini (any food) ---------- */
@@ -200,16 +217,16 @@ NOT allowed: white flour and its products (white bread, fino, pastries, pateh, p
 Allowed: whole-grain bread, rice, freekeh, corn, red meat, wild-caught fish and seafood, cream (qishta), butter/ghee, olive oil, sugar, honey, jam, sugarcane juice, most fruits.
 If a dish mixes items, verdict is "b" if any main component is not allowed. Packaged snacks: judge by their ingredients (e.g. potato chips = potatoes, so "b").
 Identify the food in the photo (Egyptian and packaged foods included) and estimate nutrition for the visible portion, or one typical serving if packaged.
-Reply with ONLY JSON: {"is_food":true,"name":"short English name","serving":"e.g. 1 plate (~250 g)","v":"g or b","why":"one short sentence naming the rule that decided it","kcal":0,"pro":0,"carb":0,"sug":0,"fat":0,"fib":0,"sod":0}
+Reply with ONLY JSON: {"is_food":true,"name":"short English name","serving":"e.g. 1 plate (~250 g)","v":"g or b","special":"meat if the main food is red meat (beef, lamb, veal, kofta, steak, burger patty, liver), otherwise empty string","why":"one short sentence naming the rule that decided it","kcal":0,"pro":0,"carb":0,"sug":0,"fat":0,"fib":0,"sod":0}
 (pro/carb/sug/fat/fib in grams, sod in mg). If there is no food, set is_food false.`;
 function toB64(img){
-  const m=768, sc=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));
+  const m=640, sc=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));
   const cv=document.createElement('canvas'); cv.width=Math.round(img.naturalWidth*sc); cv.height=Math.round(img.naturalHeight*sc);
   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
   return cv.toDataURL('image/jpeg',0.85).split(',')[1];
 }
 async function askWorker(img){
-  const r=await withTimeout(fetch(window.WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:toB64(img)})}),40000,'The online check');
+  const r=await withTimeout(fetch(window.WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:toB64(img)})}),75000,'The online check');
   const j=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
   return j;
@@ -235,17 +252,46 @@ function aiState(){ if(window.WORKER_URL&&!gemKey()){ $('ai').hidden=true; retur
 $('keySave').addEventListener('click',()=>{ try{ if(gemKey()) localStorage.removeItem('gemKey'); else { const v=$('keyIn').value.trim(); if(v) localStorage.setItem('gemKey',v); } }catch(_){ $('err').textContent='Couldn\'t save the key in this browser.'; } $('keyIn').value=''; aiState(); });
 aiState();
 
+
+/* ---------- slot machine ---------- */
+const WORDS={g:['حبيب','دين','أمي'],b:['قذرة','أكلة','قذرة'],meat:['اللحمة','فيها','مشكلة']};
+const FILL=['حبيب','دين','أمي','أكلة','قذرة','اللحمة','مشكلة','🥩','🍟'];
+const rnd=()=>FILL[Math.floor(Math.random()*FILL.length)];
+const strips=()=>Array.from(document.querySelectorAll('#slots .strip'));
+let landTimer=[];
+function spin(){
+  landTimer.forEach(clearTimeout); landTimer=[];
+  const sl=$('slots'); sl.className='slots on';
+  for(const s of strips()){
+    const items=Array.from({length:8},rnd); s.innerHTML=[...items,...items].map(w=>`<div>${w}</div>`).join('');
+    s.style.transition='none'; s.style.transform=''; s.classList.add('spin');
+  }
+}
+function land(v,done){
+  const sl=$('slots'); if(!sl.classList.contains('on')) spin();
+  const H=sl.querySelector('.reel').clientHeight||76, words=WORDS[v];
+  strips().forEach((s,i)=>landTimer.push(setTimeout(()=>{
+    const items=[...Array.from({length:12},rnd),words[i]];
+    s.classList.remove('spin'); s.style.transition='none'; s.style.transform='translateY(0)';
+    s.innerHTML=items.map(w=>`<div>${w}</div>`).join(''); void s.offsetHeight;
+    s.style.transition='transform .9s cubic-bezier(.12,.8,.25,1.08)';
+    s.style.transform=`translateY(${-(items.length-1)*H}px)`;
+  },i*420)));
+  landTimer.push(setTimeout(()=>{ sl.classList.add(v==='g'?'good':v==='meat'?'meat':'bad'); if(done) done(); },2*420+950));
+}
+
 /* ---------- show a food ---------- */
 function show(k,withSound){
   const f=FOODS[k]; if(!f) return;
   const [name,serv,kcal,pro,carb,sug,fat,fib,sod,v,why]=f;
-  showData({name,serving:'Typical serving: '+serv,kcal,pro,carb,sug,fat,fib,sod,v,why},withSound);
+  const special=/^(steak|filet_mignon|prime_rib|beef_carpaccio|beef_tartare)$/.test(k)?'meat':'';
+  showData({name,serving:'Typical serving: '+serv,kcal,pro,carb,sug,fat,fib,sod,v,why,special},withSound);
   for(const b of $('chips').children) b.classList.toggle('cur',b.dataset.k===k);
 }
 function showData(d,withSound){
   last=d.v;
-  const st=$('stamp'); st.className='stamp'; void st.offsetWidth;
-  st.textContent=d.v==='g'?'👍':'👎'; st.className='stamp '+(d.v==='g'?'good':'bad')+' on';
+  lastSpecial=d.special||'';
+  land(lastSpecial==='meat'?'meat':d.v,()=>{ if(withSound) play(d.v,lastSpecial); });
   $('rName').textContent=d.name; $('rServ').textContent=d.serving;
   $('rWhy').textContent=d.why; $('rWhy').style.color=d.v==='g'?'var(--good)':'var(--bad)';
   const n=x=>{x=Math.round(Number(x));return isFinite(x)&&x>=0?x:0};
@@ -253,12 +299,11 @@ function showData(d,withSound){
   const rows=[['Protein',n(d.pro),'g',60,'#2f7fd1'],['Carbs',n(d.carb),'g',120,'#e0a43a'],['Sugar',n(d.sug),'g',50,'#d65aa0'],['Fat',n(d.fat),'g',70,'#c8232c'],['Fiber',n(d.fib),'g',25,'#0f7a45'],['Sodium',n(d.sod),'mg',2300,'#7a6cc4']];
   $('rMac').innerHTML=rows.map(([l,val,u,max,c])=>`<span>${l}</span><span class="bar"><i style="width:${Math.min(100,val/max*100).toFixed(0)}%;background:${c}"></i></span><span class="v">${val} ${u}</span>`).join('');
   $('res').hidden=false; $('replay').hidden=false;
-  if(withSound) play(d.v);
 }
 function chips(top){
   $('chips').innerHTML=top.map(t=>`<button class="ghost" data-k="${t.k}">${FOODS[t.k][0]} · ${Math.round(t.p*100)}%</button>`).join('');
 }
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-k]'); if(b) show(b.dataset.k,true);});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-k]'); if(b){ spin(); show(b.dataset.k,true);} });
 function renderList(){
   const q=$('q').value.trim().toLowerCase();
   if(!q){ $('list').innerHTML=''; return; }
@@ -266,13 +311,13 @@ function renderList(){
   $('list').innerHTML=hits.length?hits.map(k=>`<button data-k="${k}">${FOODS[k][9]==='g'?'👍':'👎'} ${FOODS[k][0]}</button>`).join(''):'<p class="small">No match. The model only knows these 101 foods.</p>';
 }
 $('q').addEventListener('input',renderList);
-$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]'); if(b){ $('q').value=''; renderList(); show(b.dataset.k,true); }});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]'); if(b){ $('q').value=''; renderList(); spin(); show(b.dataset.k,true); }});
 
 /* ---------- photo in ---------- */
 $('file').addEventListener('change',async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   unlock();
-  $('err').textContent=''; $('res').hidden=true; $('pick').hidden=true; $('stamp').className='stamp';
+  $('err').textContent=''; $('res').hidden=true; $('pick').hidden=true; spin();
   const img=$('photo'); if(img.src) URL.revokeObjectURL(img.src);
   img.src=URL.createObjectURL(f); img.hidden=false; $('empty').hidden=true;
   setBusy(session?'Checking…':(progress||'Loading the food model (first time only)…')); $('busy').classList.add('on');
@@ -283,7 +328,7 @@ $('file').addEventListener('change',async e=>{
       try{
         const d=gemKey()?await askGemini(img):await askWorker(img);
         if(d&&d.is_food===false){ $('err').textContent='No food found in this photo. Try another one.'; return; }
-        showData({name:d.name||'Food',serving:d.serving?'Serving: '+d.serving:'',kcal:d.kcal,pro:d.pro,carb:d.carb,sug:d.sug,fat:d.fat,fib:d.fib,sod:d.sod,v:d.v==='g'?'g':'b',why:d.why||''},true);
+        showData({name:d.name||'Food',serving:d.serving?'Serving: '+d.serving:'',kcal:d.kcal,pro:d.pro,carb:d.carb,sug:d.sug,fat:d.fat,fib:d.fib,sod:d.sod,v:d.v==='g'?'g':'b',why:d.why||'',special:d.special==='meat'?'meat':''},true);
         return;
       }catch(ge){
         console.warn('Gemini failed',ge);
@@ -300,7 +345,7 @@ $('file').addEventListener('change',async e=>{
   }catch(err){
     console.error(err);
     $('err').textContent='Couldn\'t check this photo ('+(err&&err.message||err)+'). Try again, or search for the food below.';
-    $('chips').innerHTML=''; $('pick').hidden=false;
+    $('chips').innerHTML=''; $('pick').hidden=false; $('slots').className='slots';
   }finally{ $('busy').classList.remove('on'); }
 });
 }
