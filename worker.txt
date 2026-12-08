@@ -1,0 +1,93 @@
+// Tayyibat Check — Cloudflare Worker
+// Holds the Gemini key as a secret (GEMINI_KEY) and only answers the Tayyibat app.
+const ALLOWED_ORIGINS = ["https://yassinhelmyyyyy.github.io"];
+const MODELS = ["gemini-flash-lite-latest", "gemini-4-hydrogen", "gemini-3.5-flash-lite"];
+const MAX_IMAGE_CHARS = 1_500_000; // ~1.1 MB of JPEG, plenty for a 768px photo
+
+const PROMPT = `You check food photos against the rules of the "Tayyibat" (الطيبات) diet popularised in Egypt, and estimate nutrition.
+NOT allowed ("b"): anything made mainly of white flour (white bread, baladi/shami bread, fino, croissants, pastries, pateh, biscuits, wafers, cakes, pasta, macarona, pizza, burger and sandwich buns), soft drinks and energy drinks, liquid milk, yogurt, labneh, white/fresh cheeses (domiati, feta, areesh, cottage, ricotta, cream cheese), ice cream, eggs, chicken, turkey, duck, goose, farmed fish (tilapia, farmed salmon), shrimp, squid, oysters, mussels and other shellfish, all legumes (foul, lentils, chickpeas, hummus, ta'meya/falafel, beans, peas, soy), raw vegetables and salads (lettuce, cucumber, raw tomato, raw onion, green salad), watermelon, cantaloupe, dark chocolate, pork.
+Allowed ("g"): rice in all forms, freekeh, bulgur, corn and popcorn, bran/whole-grain toast, potatoes in every form (boiled, mashed, fried, fries, potato chips like Chipsy, Lay's, Pringles), sweet potato, taro, pumpkin, mushrooms, well-cooked vegetables such as cooked zucchini and mahshi stuffed with rice, red meat (beef, veal, lamb, goat, camel, kofta, minced meat), liver, trotters, head meat, mombar, rabbit, pigeon, quail, wild sea fish (sardines and other sea fish), crab, butter, ghee, olive oil, qishta/cream, yellow and processed cheeses (cheddar, mozzarella, kashkaval, roumi, gouda, parmesan, triangle cheese), milk chocolate, Nutella, honey, molasses, jam, dates, dried fruit, halawa/tahini, basbousa, most fruits (banana, grapes, apple, figs, pomegranate, guava, strawberries, mango), tea, coffee, sugarcane juice, natural fruit juice.
+Mixed dishes: "b" if any MAIN component is not allowed (e.g. burger = white bun so "b"; koshari = lentils and pasta so "b"; kofta with rice = "g"); ignore small garnishes. Packaged foods: judge by the main ingredient (Chipsy = potatoes so "g"; Nutella = chocolate so "g"; biscuits = white flour so "b").
+Identify the food in the photo (Egyptian and packaged foods included) and estimate nutrition for the visible portion, or one typical serving if packaged.
+Reply with ONLY JSON: {"is_food":true,"name":"short English name","serving":"e.g. 1 plate (~250 g)","v":"g or b (use the Tayyibat rules above, not general healthiness)","special":"smoke if the photo shows a cigarette, cigarette pack, shisha, vape, e-cigarette, IQOS/heated tobacco or any nicotine product; otherwise water if the photo mainly shows plain water (a glass, cup or bottle of water, water cooler, tap water); otherwise onion if onion or garlic is clearly visible or a main ingredient (raw or fried onion slices, onion rings, green onions, garlic cloves, garlic bread, toum/garlic sauce, french onion soup); otherwise fish if the main food is any fish (grilled, fried, fesikh, ringa, sardines, tuna, salmon, sushi or sashimi with fish); otherwise meat if the main food is red meat (beef, lamb, veal, kofta, steak, burger patty, liver); otherwise empty string","why":"one short sentence naming the rule that decided it","kcal":0,"pro":0,"carb":0,"sug":0,"fat":0,"fib":0,"sod":0}
+(pro/carb/sug/fat/fib in grams, sod in mg). If there is no food, set is_food false.
+Water: if the photo mainly shows plain water, reply is_food true, special "water", name "Water", v "g", why "Plain water.", serving "", and all nutrition numbers 0.
+Smoking products: if the photo shows a cigarette, cigarette pack, shisha, vape, e-cigarette, IQOS or any nicotine product, reply is_food true, special "smoke", name it (e.g. "Cigarette", "Vape"), v "g", why "Smoking product.", serving "", and all nutrition numbers 0.`;
+
+async function callModel(model, key, body, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  const started = Date.now();
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body,
+      signal: ctrl.signal,
+    });
+    const j = await r.json().catch(() => ({}));
+    return { r, j, ms: Date.now() - started };
+  } catch (e) {
+    return { r: null, j: {}, ms: Date.now() - started, err: e.name === "AbortError" ? `no answer after ${ms / 1000}s` : String(e) };
+  } finally { clearTimeout(t); }
+}
+
+function cors(origin) {
+  const ok = ALLOWED_ORIGINS.includes(origin);
+  return {
+    "Access-Control-Allow-Origin": ok ? origin : ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Vary": "Origin",
+  };
+}
+const json = (obj, status, origin) =>
+  new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...cors(origin) } });
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
+    if (request.method === "GET" && new URL(request.url).searchParams.has("test")) {
+      if (!env.GEMINI_KEY) return json({ problem: "GEMINI_KEY is missing in Settings > Variables and Secrets" }, 200, origin);
+      const body = JSON.stringify({ contents: [{ parts: [{ text: "Reply with the single word: hi" }] }] });
+      const results = [];
+      for (const model of MODELS) {
+        const { r, j, ms, err } = await callModel(model, env.GEMINI_KEY, body, 15000);
+        results.push({ model, seconds: +(ms / 1000).toFixed(1), status: r ? r.status : "timeout",
+          answer: r && r.ok ? (j.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "").slice(0, 40) : undefined,
+          error: err || (j.error && j.error.message) || undefined });
+      }
+      return new Response(JSON.stringify({ version: 4, keyStartsWith: env.GEMINI_KEY.slice(0, 3), results }, null, 2), { headers: { "Content-Type": "application/json" } });
+    }
+    if (request.method !== "POST") return json({ error: "Use POST" }, 405, origin);
+    if (!ALLOWED_ORIGINS.includes(origin)) return json({ error: "Not allowed" }, 403, origin);
+    if (!env.GEMINI_KEY) return json({ error: "GEMINI_KEY secret is missing" }, 500, origin);
+
+    let image;
+    try { ({ image } = await request.json()); } catch { return json({ error: "Bad request" }, 400, origin); }
+    if (typeof image !== "string" || !image || image.length > MAX_IMAGE_CHARS) return json({ error: "Bad image" }, 400, origin);
+
+    const body = JSON.stringify({
+      contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+    });
+    let lastError = "No model answered";
+    for (const model of MODELS) {
+      const { r, j, err } = await callModel(model, env.GEMINI_KEY, body, 20000);
+      if (!r) { lastError = `${model}: ${err}`; continue; }
+      if (!r.ok) {
+        lastError = (j.error && j.error.message) || `HTTP ${r.status}`;
+        if (r.status === 404 || r.status === 400) continue; // try the next model name
+        return json({ error: lastError }, r.status === 429 ? 429 : 502, origin);
+      }
+      try {
+        const text = j.candidates[0].content.parts.map((p) => p.text || "").join("");
+        return json(JSON.parse(text.replace(/^```(json)?|```$/g, "").trim()), 200, origin);
+      } catch {
+        lastError = "Could not read the answer";
+      }
+    }
+    return json({ error: lastError }, 502, origin);
+  },
+};
